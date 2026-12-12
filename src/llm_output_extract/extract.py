@@ -8,7 +8,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ._lenient import loads_lenient, parse_at
 
-__all__ = ["Candidate", "ExtractionError", "extract", "extract_all", "extract_tag", "extract_tags"]
+_UNSET = ...
+
+__all__ = ["Candidate", "ExtractionError", "extract", "extract_all", "extract_json", "extract_tag", "extract_tags"]
 
 
 class ExtractionError(ValueError):
@@ -345,6 +347,21 @@ def extract(text: str, schema: Optional[Dict[str, Any]] = None, lenient: bool = 
             raise ExtractionError("structured data was found, but none of it matches the schema")
         raise ExtractionError("no JSON or XML data found in the text")
     return cands[0]
+
+
+def extract_json(text: str, schema: Optional[Dict[str, Any]] = None, default: Any = _UNSET) -> Any:
+    """Return the value of the best structured candidate in ``text``.
+
+    Like :func:`extract`, but returns the parsed value directly instead of a
+    :class:`Candidate`. If nothing is found, ``default`` is returned when given;
+    otherwise :class:`ExtractionError` is raised.
+    """
+    try:
+        return extract(text, schema=schema).value
+    except ExtractionError:
+        if default is not _UNSET:
+            return default
+        raise
 
 
 def extract_tags(text: str, tag: str) -> List[str]:

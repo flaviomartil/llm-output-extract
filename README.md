@@ -75,6 +75,21 @@ errors = validate(c.value, schema)   # [] when valid; each error has .path and .
 
 `extract` returns a `Candidate` (`value`, `source`, `label`, `start`, `end`, `repairs`) and raises `ExtractionError` if nothing usable is found. `extract_all` returns every candidate, best first. `extract_tag(text, "answer")` returns the text inside `<answer>...</answer>`.
 
+`extract_json(text)` is the same as `extract(text).value`: it returns the parsed value directly, or `default` when nothing is found (and raises `ExtractionError` when no default is given). It accepts the same `schema` argument as `extract`.
+
+```python
+from llm_output_extract import extract_json, ExtractionError
+
+reply = 'Result: {"name": "Ada", "tags": ["math",],}'
+value = extract_json(reply)                    # {'name': 'Ada', 'tags': ['math']}
+value = extract_json(reply, default=None)      # None when nothing is found
+value = extract_json("no data here", default={})  # {}
+try:
+    value = extract_json("no data here")       # raises ExtractionError
+except ExtractionError:
+    value = None
+```
+
 ## What it handles
 
 | Input | Example in the reply | Result |

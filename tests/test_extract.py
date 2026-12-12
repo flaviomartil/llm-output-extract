@@ -1,7 +1,7 @@
 import pytest
 
 from conftest import FENCE, fence
-from llm_output_extract import ExtractionError, extract, extract_all, extract_tag, extract_tags
+from llm_output_extract import ExtractionError, extract, extract_all, extract_json, extract_tag, extract_tags
 
 
 def test_json_fence_in_prose():
@@ -142,6 +142,36 @@ def test_schema_no_match_raises():
 def test_nothing_found_raises():
     with pytest.raises(ExtractionError, match="no JSON"):
         extract("I cannot help with that.")
+
+
+def test_extract_json_returns_value():
+    text = 'Result: {"name": "Ada", "tags": ["math",],}'
+    assert extract_json(text) == {"name": "Ada", "tags": ["math"]}
+
+
+def test_extract_json_with_schema():
+    text = 'Debug {"request_id": "abc"}\nAnswer: ' + fence('{"name": "Ada", "age": 36}', "")
+    assert extract_json(text, schema={"type": "object", "required": ["name", "age"]}) == {"name": "Ada", "age": 36}
+
+
+def test_extract_json_default_when_nothing_found():
+    assert extract_json("I cannot help with that.", default=None) is None
+    assert extract_json("no data here", default={}) == {}
+    assert extract_json("no data here", default=[]) == []
+
+
+def test_extract_json_raises_without_default():
+    with pytest.raises(ExtractionError, match="no JSON"):
+        extract_json("I cannot help with that.")
+
+
+def test_extract_json_schema_no_match_default():
+    assert extract_json(fence('{"a": 1}'), schema={"required": ["b"]}, default=None) is None
+
+
+def test_extract_json_preserves_type():
+    assert extract_json(fence('[1, 2, 3,]')) == [1, 2, 3]
+    assert extract_json(fence('{"n": 5}')) == {"n": 5}
 
 
 def test_non_string_input():
